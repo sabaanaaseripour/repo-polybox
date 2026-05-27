@@ -1,0 +1,54 @@
+-- stg_facebook_ads__account_history
+DECLARE stg_facebook_ads__account_history_base_sql STRING;
+DECLARE stg_facebook_ads__account_history_sql STRING;
+
+CALL `postgres.build_preaggregation_sql`(
+  'account_history',
+  'facebook_ads',
+  '',
+  [
+    STRUCT('id' AS column_name, 'INT64' AS data_type),
+    STRUCT('_fivetran_synced' AS column_name, 'TIMESTAMP' AS data_type),
+    STRUCT('name' AS column_name, 'STRING' AS data_type),
+    STRUCT('account_status' AS column_name, 'STRING' AS data_type),
+    STRUCT('business_country_code' AS column_name, 'STRING' AS data_type),
+    STRUCT('business_state' AS column_name, 'STRING' AS data_type),
+    STRUCT('created_time' AS column_name, 'TIMESTAMP' AS data_type),
+    STRUCT('currency' AS column_name, 'STRING' AS data_type),
+    STRUCT('timezone_name' AS column_name, 'STRING' AS data_type),
+    STRUCT('timezone_offset_hours_utc' AS column_name, 'FLOAT64' AS data_type),
+    STRUCT('min_daily_budget' AS column_name, 'FLOAT64' AS data_type)
+  ],
+  stg_facebook_ads__account_history_base_sql
+);
+
+SET stg_facebook_ads__account_history_sql = FORMAT("""
+  WITH base AS (%s),
+  fields AS (
+    SELECT
+      CAST(id AS BIGINT) AS account_id,
+      CAST(_fivetran_synced AS TIMESTAMP) AS _fivetran_synced,
+      name AS account_name,
+      account_status,
+      business_country_code,
+      business_state,
+      CAST(created_time AS TIMESTAMP) AS created_at,
+      currency,
+      timezone_name,
+      timezone_offset_hours_utc,
+      min_daily_budget,
+      CASE WHEN id IS NULL AND _fivetran_synced IS NULL
+          THEN ROW_NUMBER() OVER (PARTITION BY source ORDER BY source)
+      ELSE ROW_NUMBER() OVER (PARTITION BY source, id ORDER BY _fivetran_synced DESC) END = 1 AS is_most_recent_record,
+      -- Metadata fields
+      source,
+      organisation_slug,
+      report_id,
+      service,
+      connection_id
+    FROM base
+  )
+  SELECT * FROM fields
+""", stg_facebook_ads__account_history_base_sql);
+
+EXECUTE IMMEDIATE stg_facebook_ads__account_history_sql;

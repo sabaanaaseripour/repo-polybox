@@ -1,0 +1,77 @@
+SELECT
+  *,
+  CONCAT(
+            CAST(date AS STRING),
+            '-',
+            COALESCE(CAST(platform_id AS STRING), ''),
+            '-',
+            COALESCE(CAST(country_id AS STRING), '')
+          ) AS report_pk
+FROM (
+with accounts as (
+  select *
+  from reporting.stg_facebook_ads__account_history
+  where is_most_recent_record = true
+),
+
+demographics_country as (
+  select *, CAST(account_id AS STRING) AS platform_id
+  from reporting.stg_facebook_ads__demographics_country
+),
+
+country_conversions as (
+  select
+    account_id,
+    country_id,
+    date,
+    source,
+    sum(conversions) as conversions
+  from reporting.stg_facebook_ads__demographics_country_actions
+  where
+    (
+      lower(action_type) = lower('omni_purchase')
+    ) or (
+      lower(action_type) = lower('lead')
+      and lower(organisation_slug) = 'sprint_creative'
+    ) or (
+      lower(action_type) = lower('offsite_conversion.custom.1037572514990978')
+      and lower(organisation_slug) = 'sprint_creative'
+    )
+  group by 1, 2, 3, 4
+)
+
+select
+  demographics_country.source,
+  demographics_country.organisation_slug,
+  demographics_country.report_id,
+  demographics_country.service,
+  demographics_country.date,
+  demographics_country.country_id,
+  demographics_country.country,
+  demographics_country.account_id,
+  CAST(demographics_country.account_id AS STRING) AS platform_id,
+  demographics_country.connection_id,
+  accounts.account_name,
+  accounts.business_country_code as account_business_country_code,
+  accounts.timezone_name as account_timezone,
+  accounts.timezone_offset_hours_utc as account_timezone_offset_hours_utc,
+  accounts.currency as account_currency,
+  accounts.min_daily_budget as account_min_daily_budget,
+  sum(demographics_country.impressions) as impressions,
+  sum(demographics_country.clicks) as clicks,
+  sum(demographics_country.link_clicks) as link_clicks,
+  sum(demographics_country.spend) as spend,
+  sum(demographics_country.reach) as reach,
+  sum(demographics_country.frequency) as frequency,
+  sum(coalesce(country_conversions.conversions, 0)) as conversions
+from demographics_country
+left join accounts
+  on demographics_country.account_id = accounts.account_id
+  and demographics_country.source = accounts.source
+left join country_conversions
+  on demographics_country.country_id = country_conversions.country_id
+  and demographics_country.account_id = country_conversions.account_id
+  and demographics_country.date = country_conversions.date
+  and demographics_country.source = country_conversions.source
+group by 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
+)

@@ -1,0 +1,29 @@
+with creative_history_base as (
+    select *
+    from reporting.stg_facebook_ads__creative_history
+),
+
+creative_history_fields as (
+    select
+    creative_history_base.source,
+    creative_history_base.report_id,
+    creative_history_base.organisation_slug,
+    creative_history_base.service,
+    creative_history_base.connection_id,
+    creative_history_base._fivetran_id,
+    creative_history_base.creative_id,
+    creative_history_base.account_id,
+    creative_history_base.creative_name,
+    creative_history_base.status,
+    creative_history_base.page_link,
+    creative_history_base.thumbnail_id,
+    creative_history_base.thumbnail_url,
+    creative_history_base.title,
+    creative_history_base.body,
+    creative_history_base.image_url,
+    creative_history_base.object_type
+    from creative_history_base
+)
+
+select *
+from creative_history_fields

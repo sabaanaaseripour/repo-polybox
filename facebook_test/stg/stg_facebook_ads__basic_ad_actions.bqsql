@@ -1,0 +1,41 @@
+-- stg_facebook_ads__basic_ad_actions
+DECLARE stg_facebook_ads__basic_ad_actions_base_sql STRING;
+DECLARE stg_facebook_ads__basic_ad_actions_sql STRING;
+
+CALL `postgres.build_preaggregation_sql`(
+  'basic_ad_actions',
+  'facebook_ads',
+  '',
+  [
+    STRUCT('action_type' AS column_name, 'STRING' AS data_type),
+    STRUCT('ad_id' AS column_name, 'INT64' AS data_type),
+    STRUCT('_fivetran_id' AS column_name, 'STRING' AS data_type),
+    STRUCT('date' AS column_name, 'DATE' AS data_type),
+    STRUCT('index' AS column_name, 'INT64' AS data_type),
+    STRUCT('value' AS column_name, 'FLOAT64' AS data_type)
+  ],
+  stg_facebook_ads__basic_ad_actions_base_sql
+);
+
+SET stg_facebook_ads__basic_ad_actions_sql = FORMAT("""
+  WITH base AS (%s),
+  fields AS (
+    SELECT
+      LOWER(action_type) AS action_type,
+      CAST(ad_id AS BIGINT) AS ad_id,
+      _fivetran_id,
+      CAST(date AS TIMESTAMP) AS date,
+      index,
+      CAST(COALESCE(value, 0) AS FLOAT64) AS conversions,
+      -- Metadata fields
+      source,
+      organisation_slug,
+      report_id,
+      service,
+      connection_id
+    FROM base
+  )
+  SELECT * FROM fields
+""", stg_facebook_ads__basic_ad_actions_base_sql);
+
+EXECUTE IMMEDIATE stg_facebook_ads__basic_ad_actions_sql;

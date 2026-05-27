@@ -1,0 +1,90 @@
+cubes:
+  - name: facebook_ads__conversions_report
+    sql_table: reporting.facebook_ads__conversions_report
+    joins:
+      - name: client_accounts
+        relationship: many_to_one
+        sql: "{CUBE}.platform_id = {client_accounts.platform_id}"
+
+    refresh_key:
+      every: 5 minute
+
+    dimensions:
+      # ------ Metadata ------
+      - name: report_id
+        sql: report_id
+        type: string
+      - name: organisation_slug
+        sql: organisation_slug
+        type: string
+
+      - name: service
+        sql: service
+        type: string
+
+      - name: source
+        sql: source
+        type: string
+
+      - name: connection_id
+        sql: connection_id
+        type: string
+
+      # ----------------------
+
+      - name: report_pk
+        sql: report_pk
+        type: string
+        primary_key: true
+        public: false
+
+      - name: platform_id
+        sql: platform_id
+        type: string
+
+      - name: account_id
+        sql: account_id
+        type: string
+
+      - name: ad_id
+        sql: ad_id
+        type: string
+
+      - name: date
+        sql: date
+        type: time
+
+      - name: conversion_type
+        sql: conversion_type
+        type: string
+
+      # --------------------------
+
+    measures:
+      # ------ Base Measures ------
+      - name: total_conversions
+        sql: conversions
+        type: sum
+
+      - name: total_conversions_value
+        sql: conversions_value
+        type: sum
+      # ---------------------------
+
+    # pre_aggregations:
+    # - name: facebook_ads__conversions_report_day
+    # measures:
+    # - CUBE.total_conversions
+    # - CUBE.total_conversions_value
+    # dimensions:
+    # - CUBE.report_id
+    # - CUBE.ad_id
+    # - CUBE.conversion_type
+    # time_dimension: CUBE.date
+    # granularity: day
+    # indexes:
+    # - name: report_id_date_index
+    # columns:
+    # - CUBE.report_id
+    # refresh_key:
+    # every: 5 minute

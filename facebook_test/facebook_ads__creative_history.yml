@@ -1,0 +1,111 @@
+cubes:
+  - name: facebook_ads__creative_history
+    sql_table: reporting.facebook_ads__creative_history
+    joins:
+      - name: client_accounts
+        relationship: many_to_one
+        sql: "{CUBE}.platform_id = {client_accounts.platform_id}"
+
+    refresh_key:
+      every: 5 minute
+
+    dimensions:
+      # ------ Metadata ------
+      - name: report_id
+        sql: report_id
+        type: string
+
+      - name: source
+        sql: source
+        type: string
+
+      - name: organisation_slug
+        sql: organisation_slug
+        type: string
+
+      - name: service
+        sql: service
+        type: string
+
+      - name: connection_id
+        sql: connection_id
+        type: string
+      # ----------------------
+
+      - name: report_pk
+        sql: report_pk
+        type: string
+        primary_key: true
+        public: false
+
+      - name: platform_id
+        sql: platform_id
+        type: string
+
+      - name: _fivetran_id
+        sql: _fivetran_id
+        type: string
+
+      - name: creative_id
+        sql: creative_id
+        type: string
+
+      - name: account_id
+        title: Account ID
+        sql: account_id
+        type: string
+
+      - name: creative_name
+        title: Creative Name
+        sql: creative_name
+        type: string
+
+      - name: status
+        title: Status
+        sql: status
+        type: string
+
+      - name: page_link
+        title: Page Link
+        sql: page_link
+        type: string
+
+      - name: thumbnail_id
+        title: Thumbnail ID
+        sql: thumbnail_id
+        type: string
+
+      - name: thumbnail_url
+        title: Thumbnail URL
+        sql: thumbnail_url
+        type: string
+
+      - name: title
+        title: Title
+        sql: title
+        type: string
+
+      - name: body
+        title: Body
+        sql: body
+        type: string
+
+      - name: image_url
+        title: Image URL
+        sql: image_url
+        type: string
+
+      - name: object_type
+        title: Object Type
+        sql: object_type
+        type: string
+
+    measures:
+      - name: total_creatives
+        title: Total Creatives
+        type: count
+
+      - name: total_unique_creatives
+        title: Total Unique Creatives
+        sql: creative_id
+        type: countDistinct

@@ -1,0 +1,79 @@
+SELECT
+    *,
+    CONCAT(
+    CAST(date AS STRING),
+    '-',
+    COALESCE(CAST(platform_id AS STRING), ''),
+    '-',
+    COALESCE(CAST(conversion_type AS STRING), ''),
+    '-',
+    COALESCE(CAST(ad_id AS STRING), '')
+    ) AS report_pk
+FROM (
+with actions_report as (
+    select *
+    from reporting.stg_facebook_ads__basic_ad_actions
+),
+action_values_report as (
+    select *
+    from reporting.stg_facebook_ads__basic_ad_action_values
+),
+basic_ad as (
+    select *
+    from reporting.stg_facebook_ads__basic_ad
+),
+action_metrics as (
+    select
+        source,
+        report_id,
+        organisation_slug,
+        service,
+        connection_id,
+        ad_id,
+        date,
+        action_type as conversion_type,
+        sum(conversions) as conversions
+    from actions_report
+    group by source, ad_id, date, conversion_type, report_id, organisation_slug, service, connection_id
+),
+action_value_metrics as (
+    select
+        source,
+        report_id,
+        organisation_slug,
+        service,
+        connection_id,
+        ad_id,
+        date,
+        action_type as conversion_type,
+        sum(conversions_value) as conversions_value
+    from action_values_report
+    group by source, ad_id, date, conversion_type, report_id, organisation_slug, service, connection_id
+),
+metrics_join as (
+    select
+        am.source,
+        am.report_id,
+        am.organisation_slug,
+        am.service,
+        am.connection_id,
+        am.ad_id,
+        ba.account_id,
+        am.date,
+        am.conversion_type,
+        am.conversions,
+        avm.conversions_value
+    from action_metrics am
+    left join action_value_metrics avm
+      on am.source  = avm.source
+    and am.ad_id            = avm.ad_id
+    and am.date         = avm.date
+    and am.conversion_type  = avm.conversion_type
+    left join basic_ad ba
+      on am.source = ba.source
+    and am.ad_id   = ba.ad_id
+    and am.date    = ba.date
+)
+select *, CAST(account_id AS STRING) AS platform_id
+from metrics_join
+)

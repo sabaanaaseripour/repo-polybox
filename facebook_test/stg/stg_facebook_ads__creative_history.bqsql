@@ -1,0 +1,55 @@
+-- stg_facebook_ads__creative_history
+DECLARE stg_facebook_ads__creative_history_base_sql STRING;
+DECLARE stg_facebook_ads__creative_history_sql STRING;
+
+CALL `postgres.build_preaggregation_sql`(
+  'creative_history',
+  'facebook_ads',
+  '',
+  [
+    STRUCT('id' AS column_name, 'INT64' AS data_type),
+    STRUCT('_fivetran_id' AS column_name, 'STRING' AS data_type),
+    STRUCT('_fivetran_synced' AS column_name, 'TIMESTAMP' AS data_type),
+    STRUCT('account_id' AS column_name, 'INT64' AS data_type),
+    STRUCT('name' AS column_name, 'STRING' AS data_type),
+    STRUCT('page_link' AS column_name, 'STRING' AS data_type),
+    -- new
+    STRUCT('status' AS column_name, 'STRING' AS data_type),
+    STRUCT('thumbnail_id' AS column_name, 'STRING' AS data_type),
+    STRUCT('thumbnail_url' AS column_name, 'STRING' AS data_type),
+    STRUCT('title' AS column_name, 'STRING' AS data_type),
+    STRUCT('body' AS column_name, 'STRING' AS data_type),
+    STRUCT('image_url' AS column_name, 'STRING' AS data_type),
+    STRUCT('object_type' AS column_name, 'STRING' AS data_type)
+  ],
+  stg_facebook_ads__creative_history_base_sql
+);
+
+SET stg_facebook_ads__creative_history_sql = FORMAT("""
+  WITH base AS (%s),
+  fields AS (
+    SELECT
+      CAST(id AS BIGINT) AS creative_id,
+      _fivetran_id,
+      CAST(_fivetran_synced AS TIMESTAMP) AS _fivetran_synced,
+      CAST(account_id AS BIGINT) AS account_id,
+      name AS creative_name,
+      page_link,
+      status,
+      thumbnail_id,
+      thumbnail_url,
+      title,
+      body,
+      image_url,
+      object_type,
+      source,
+      organisation_slug,
+      report_id,
+      service,
+      connection_id
+    FROM base
+  )
+  SELECT * FROM fields
+""", stg_facebook_ads__creative_history_base_sql);
+
+EXECUTE IMMEDIATE stg_facebook_ads__creative_history_sql;

@@ -1,0 +1,64 @@
+SELECT *,
+    CONCAT(
+        CAST(date AS STRING),
+        '-',
+        COALESCE(CAST(platform_id AS STRING), '')
+    ) AS report_pk
+FROM (
+        with report as (
+            select *
+            from reporting.stg_facebook_ads__basic_ad
+        ),
+        conversion_report as (
+            select *
+            from reporting.int_facebook_ads__conversions
+        ),
+        accounts as (
+            select *
+            from reporting.stg_facebook_ads__account_history
+            where is_most_recent_record = true
+        ),
+        joined as (
+            select report.source,
+                report.report_id,
+                report.organisation_slug,
+                report.service,
+                report.connection_id,
+                report.date,
+                accounts.account_id,
+                accounts.account_name,
+                accounts.account_status,
+                accounts.business_country_code,
+                accounts.created_at,
+                accounts.currency,
+                accounts.timezone_name,
+                sum(report.clicks) as clicks,
+                sum(report.link_clicks) as link_clicks,
+                sum(report.impressions) as impressions,
+                sum(report.spend) as spend,
+                sum(coalesce(conversion_report.conversions, 0)) as conversions,
+                sum(coalesce(conversion_report.conversions_value, 0)) as conversions_value
+            from report
+                left join conversion_report on report.date = conversion_report.date
+                and report.ad_id = conversion_report.ad_id
+                and report.source = conversion_report.source
+                left join accounts on report.account_id = accounts.account_id
+                and report.source = accounts.source
+            group by 1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13
+        )
+        select *,
+            CAST(account_id AS STRING) AS platform_id
+        from joined
+    )

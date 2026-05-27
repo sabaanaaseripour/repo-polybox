@@ -1,0 +1,50 @@
+-- stg_facebook_ads__ad_history
+DECLARE stg_facebook_ads__ad_history_base_sql STRING;
+DECLARE stg_facebook_ads__ad_history_sql STRING;
+
+CALL `postgres.build_preaggregation_sql`(
+  'ad_history',
+  'facebook_ads',
+  '',
+  [
+    STRUCT('id' AS column_name, 'INT64' AS data_type),
+    STRUCT('updated_time' AS column_name, 'TIMESTAMP' AS data_type),
+    STRUCT('name' AS column_name, 'STRING' AS data_type),
+    STRUCT('account_id' AS column_name, 'INT64' AS data_type),
+    STRUCT('ad_set_id' AS column_name, 'INT64' AS data_type),
+    STRUCT('campaign_id' AS column_name, 'INT64' AS data_type),
+    STRUCT('creative_id' AS column_name, 'INT64' AS data_type),
+    STRUCT('conversion_domain' AS column_name, 'STRING' AS data_type),
+    STRUCT('preview_shareable_link' AS column_name, 'STRING' AS data_type)
+  ],
+  stg_facebook_ads__ad_history_base_sql
+);
+
+SET stg_facebook_ads__ad_history_sql = FORMAT("""
+  WITH base AS (%s),
+  fields AS (
+    SELECT
+      CAST(id AS BIGINT) AS ad_id,
+      CAST(updated_time AS TIMESTAMP) AS updated_at,
+      name AS ad_name,
+      CAST(account_id AS BIGINT) AS account_id,
+      CAST(ad_set_id AS BIGINT) AS ad_set_id,   
+      CAST(campaign_id AS BIGINT) AS campaign_id,
+      CAST(creative_id AS BIGINT) AS creative_id,
+      conversion_domain,
+      preview_shareable_link,
+      CASE WHEN id IS NULL AND updated_time IS NULL 
+          THEN ROW_NUMBER() OVER (PARTITION BY source ORDER BY source)
+      ELSE ROW_NUMBER() OVER (PARTITION BY source, id ORDER BY updated_time DESC) END = 1 AS is_most_recent_record,
+      -- Metadata fields
+      source,
+      organisation_slug,
+      report_id,
+      service,
+      connection_id
+    FROM base
+  )
+  SELECT * FROM fields
+""", stg_facebook_ads__ad_history_base_sql);
+
+EXECUTE IMMEDIATE stg_facebook_ads__ad_history_sql;

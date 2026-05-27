@@ -1,0 +1,149 @@
+SELECT
+    *,
+    CONCAT(
+    CAST(date AS STRING),
+    '-',
+    COALESCE(CAST(platform_id AS STRING), ''),
+    '-',
+    COALESCE(CAST(campaign_id AS STRING), '')
+    ) AS report_pk
+FROM (
+with report as (
+
+    select *
+    from reporting.stg_facebook_ads__basic_ad
+
+), 
+
+conversion_report as (
+
+    select *
+    from reporting.int_facebook_ads__conversions
+
+), 
+
+accounts as (
+
+    select *
+    from reporting.stg_facebook_ads__account_history
+    where is_most_recent_record = true
+
+),
+
+campaigns as (
+
+    select *
+    from reporting.stg_facebook_ads__campaign_history
+    where is_most_recent_record = true
+
+),
+
+ads as (
+
+    select *
+    from reporting.stg_facebook_ads__ad_history
+    where is_most_recent_record = true
+
+),
+
+video_p25 as (
+    select
+        date,
+        source,
+        sum(video_p25_plays) as video_p25_plays
+    from reporting.stg_facebook_ads__video_p25
+    group by 1, 2
+),
+
+video_p100 as (
+    select
+        date,
+        source,
+        sum(video_p100_plays) as video_p100_plays
+    from reporting.stg_facebook_ads__video_p100
+    group by 1, 2
+),
+
+video_avg_time as (
+    select
+        date,
+        source,
+        avg(video_avg_time_watched) as video_avg_time_watched
+    from reporting.stg_facebook_ads__video_avg_time
+    group by 1, 2
+),
+
+joined as (
+    select
+        report.source,
+        report.report_id,
+        report.organisation_slug,
+        report.service,
+        report.connection_id,
+        report.date,
+        accounts.account_id,
+        accounts.account_name,
+        campaigns.campaign_id,
+        campaigns.campaign_name,
+        campaigns.start_at,
+        campaigns.end_at,
+        campaigns.status,
+        campaigns.daily_budget,
+        campaigns.lifetime_budget,
+        campaigns.budget_remaining,
+        sum(report.clicks) as clicks,
+        sum(report.link_clicks) as link_clicks,
+        sum(report.impressions) as impressions,
+        sum(report.spend) as spend,
+        sum(coalesce(conversion_report.conversions, 0)) as conversions,
+        sum(coalesce(conversion_report.conversions_value, 0)) as conversions_value,
+        sum(coalesce(conversion_report.leads, 0)) as leads,
+        avg(report.frequency) as frequency,
+        max(coalesce(video_p25.video_p25_plays, 0)) as video_p25_plays,
+        max(coalesce(video_p100.video_p100_plays, 0)) as video_p100_plays,
+        max(coalesce(video_avg_time.video_avg_time_watched, 0)) as video_avg_time_watched
+    from report
+    left join conversion_report
+        on report.date = conversion_report.date
+        and report.ad_id = conversion_report.ad_id
+        and report.source = conversion_report.source
+    left join accounts
+        on report.account_id = accounts.account_id
+        and report.source = accounts.source
+    left join ads
+        on report.ad_id = ads.ad_id
+        and report.source = ads.source
+    left join campaigns
+        on ads.campaign_id = campaigns.campaign_id
+        and ads.source = campaigns.source
+    left join video_p25
+        on report.date = video_p25.date
+        and report.source = video_p25.source
+    left join video_p100
+        on report.date = video_p100.date
+        and report.source = video_p100.source
+    left join video_avg_time
+        on report.date = video_avg_time.date
+        and report.source = video_avg_time.source
+    group by
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+)
+
+select *, CAST(account_id AS STRING) AS platform_id
+from joined
+)

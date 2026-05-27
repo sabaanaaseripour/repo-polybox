@@ -1,0 +1,115 @@
+SELECT
+  *,
+  CONCAT(
+    CAST(date AS STRING),
+    '-',
+    COALESCE(CAST(platform_id AS STRING), ''),
+    '-',
+    COALESCE(CAST(ad_id AS STRING), '')
+    ) AS report_pk
+FROM (
+with report as (
+    select *
+    from reporting.stg_facebook_ads__basic_ad
+),
+conversion_report as (
+    select *
+    from reporting.int_facebook_ads__conversions
+),
+accounts as (
+    select *
+    from reporting.stg_facebook_ads__account_history
+    where is_most_recent_record = true
+),
+campaigns as (
+    select *
+    from reporting.stg_facebook_ads__campaign_history
+    where is_most_recent_record = true
+),
+ad_sets as (
+    select *
+    from reporting.stg_facebook_ads__ad_set_history
+    where is_most_recent_record = true
+),
+ads as (
+    select *
+    from reporting.stg_facebook_ads__ad_history
+    where is_most_recent_record = true
+),
+creatives as (
+    select
+        creative_id,
+        thumbnail_url,
+        source,
+        ROW_NUMBER() OVER (PARTITION BY source, creative_id ORDER BY _fivetran_synced DESC) = 1 AS is_most_recent
+    from reporting.stg_facebook_ads__creative_history
+),
+joined as (
+    select
+        report.source,
+        report.report_id,
+        report.organisation_slug,
+        report.service,
+        report.connection_id,
+        report.date,
+        accounts.account_id,
+        accounts.account_name,
+        campaigns.campaign_id,
+        campaigns.campaign_name,
+        ad_sets.ad_set_id,
+        ad_sets.ad_set_name,
+        ads.ad_id,
+        ads.ad_name,
+        ads.conversion_domain,
+        ads.preview_shareable_link,
+        creatives.thumbnail_url,
+        sum(report.clicks) as clicks,
+        sum(report.link_clicks) as link_clicks,
+        sum(report.impressions) as impressions,
+        sum(report.spend) as spend,
+        sum(coalesce(conversion_report.conversions, 0)) as conversions,
+        sum(coalesce(conversion_report.conversions_value, 0)) as conversions_value
+    from report
+    left join conversion_report
+        on report.date = conversion_report.date
+        and report.ad_id = conversion_report.ad_id
+        and report.source = conversion_report.source
+    left join accounts
+        on report.account_id = accounts.account_id
+        and report.source = accounts.source
+    left join ads
+        on report.ad_id = ads.ad_id
+        and report.source = ads.source
+    left join campaigns
+        on ads.campaign_id = campaigns.campaign_id
+        and ads.source = campaigns.source
+    left join ad_sets
+        on ads.ad_set_id = ad_sets.ad_set_id
+        and ads.source = ad_sets.source
+    left join creatives
+        on ads.creative_id = creatives.creative_id
+        and ads.source = creatives.source
+        and creatives.is_most_recent = true
+    group by
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+)
+
+select *, CAST(account_id AS STRING) AS platform_id
+from joined
+)

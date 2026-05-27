@@ -1,0 +1,126 @@
+with conversions_actions_report as (
+  select *
+  from reporting.stg_facebook_ads__basic_ad_actions
+),
+conversions_action_values_report as (
+  select *
+  from reporting.stg_facebook_ads__basic_ad_action_values
+),
+conversions_action_metrics as (
+  select ad_id,
+    date,
+    source,
+    sum(conversions) as conversions
+  from conversions_actions_report
+  where (
+      lower(action_type) = lower('omni_purchase')
+      and source != 'three_six__2cd97106_4891_4049_bbf1_4813d17e7f1d'
+    )
+    or (
+      lower(action_type) = lower('lead')
+      and lower(organisation_slug) = 'link_digital'
+    )
+    or (
+      lower(action_type) = lower('offsite_conversion.custom.1037572514990978')
+      and lower(organisation_slug) = 'sprint_creative'
+    )
+    or (
+      lower(action_type) = lower('initiate_checkout')
+      and lower(organisation_slug) = 'three_six'
+      and (
+        (
+          source = 'three_six__9ee32bac_33cb_414c_9ea0_63eccb19596a'
+        )
+        or (
+          source = 'three_six__cf8cf474_d641_4b95_96b7_44238d31bc35'
+        )
+      )
+    )
+    or (
+      lower(action_type) = lower('offsite_conversion.fb_pixel_custom')
+      and source = 'three_six__f6d19c23_1f28_431b_a01c_b74167b3698a'
+    )
+    or (
+      lower(action_type) = lower('offsite_conversion.fb_pixel_custom')
+      and organisation_slug = 'fell_co'
+    )
+    or (
+      lower(action_type) = lower('offsite_conversion.custom.1337909664813637')
+      and organisation_slug = 'three_six'
+      and source = 'three_six__2cd97106_4891_4049_bbf1_4813d17e7f1d'
+    )
+  group by 1,
+    2,
+    3
+),
+conversions_action_value_metrics as (
+  select ad_id,
+    date,
+    source,
+    sum(conversions_value) as conversions_value
+  from conversions_action_values_report
+  where (
+      lower(action_type) = lower('omni_purchase')
+      and source != 'three_six__2cd97106_4891_4049_bbf1_4813d17e7f1d'
+    )
+    or (
+      lower(action_type) = lower('lead')
+      and lower(organisation_slug) = 'sprint_creative'
+    )
+    or (
+      lower(action_type) = lower('offsite_conversion.custom.1037572514990978')
+      and lower(organisation_slug) = 'sprint_creative'
+    )
+    or (
+      lower(action_type) = lower('initiate_checkout')
+      and lower(organisation_slug) = 'three_six'
+      and (
+        (
+          source = 'three_six__9ee32bac_33cb_414c_9ea0_63eccb19596a'
+        )
+        or (
+          source = 'three_six__cf8cf474_d641_4b95_96b7_44238d31bc35'
+        )
+      )
+    )
+    or (
+      lower(action_type) = lower('offsite_conversion.fb_pixel_custom')
+      and source = 'three_six__f6d19c23_1f28_431b_a01c_b74167b3698a'
+    )
+    or (
+      lower(action_type) = lower('offsite_conversion.fb_pixel_custom')
+      and organisation_slug = 'fell_co'
+    )
+    or (
+      lower(action_type) = lower('offsite_conversion.custom.1337909664813637')
+      and organisation_slug = 'three_six'
+      and source = 'three_six__2cd97106_4891_4049_bbf1_4813d17e7f1d'
+    )
+  group by 1,
+    2,
+    3
+),
+leads_metrics as (
+  select ad_id,
+    date,
+    source,
+    sum(conversions) as leads
+  from conversions_actions_report
+  where lower(action_type) = lower('lead')
+  group by 1,
+    2,
+    3
+)
+select am.ad_id,
+  am.date,
+  am.source,
+  am.conversions,
+  avm.conversions_value,
+  lm.leads
+from conversions_action_metrics am
+  left join conversions_action_value_metrics avm on am.ad_id = avm.ad_id
+  and am.date = avm.date
+  and am.source = avm.source
+  left join leads_metrics lm on am.ad_id = lm.ad_id
+  and am.date = lm.date
+  and am.source = lm.source

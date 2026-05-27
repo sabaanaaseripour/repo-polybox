@@ -1,0 +1,188 @@
+cubes:
+  - name: facebook_ads__account_report
+    public: true
+    sql_table: reporting.facebook_ads__account_report
+    joins:
+      - name: client_accounts
+        relationship: many_to_one
+        sql: "{CUBE}.platform_id = {client_accounts.platform_id}"
+
+    dimensions:
+      # ------ Metadata ------
+      - name: report_id
+        sql: report_id
+        type: string
+
+      - name: organisation_slug
+        sql: organisation_slug
+        type: string
+
+      - name: service
+        sql: service
+        type: string
+
+      - name: source
+
+        sql: source
+        type: string
+
+      - name: connection_id
+        sql: connection_id
+        type: string
+
+      # ----------------------
+
+      - name: report_pk
+        sql: report_pk
+        type: string
+        primary_key: true
+        public: false
+
+      # ------ Primary Keys ------
+
+      - name: date
+
+        sql: date
+        type: time
+
+      - name: account_id
+
+        sql: account_id
+        type: string
+      # --------------------------
+
+      # ------ Base Dimensions ------
+      - name: account_name
+        sql: account_name
+        type: string
+
+      - name: account_status
+        sql: account_status
+        type: string
+
+      - name: business_country_code
+        sql: business_country_code
+        type: string
+
+      - name: created_at
+        sql: created_at
+        type: time
+
+      - name: currency
+        sql: currency
+        type: string
+
+      - name: timezone_name
+        sql: timezone_name
+        type: string
+      # -----------------------------
+
+      - name: platform_id
+        sql: platform_id
+        type: string
+
+    measures:
+      # ------ Base Measures ------
+      - name: total_clicks
+        title: Total Clicks
+        sql: clicks
+        type: sum
+
+      - name: total_link_clicks
+        title: Link Clicks
+        sql: link_clicks
+        type: sum
+
+      - name: total_impressions
+        sql: impressions
+        type: sum
+
+      - name: total_spend
+        sql: spend
+        type: sum
+
+      - name: total_conversions
+        sql: conversions
+        type: sum
+
+      - name: total_conversions_value
+        sql: conversions_value
+        type: sum
+      # ---------------------------
+
+      # ------ Calculated Measures ------
+      - name: average_cpa
+        title: Avg. CPA
+        sql: "({total_spend} * 1.0) / NULLIF({total_conversions}, 0)"
+        type: number
+
+      - name: average_cvr
+        title: Avg. Total CVR
+        sql: "({total_conversions} * 1.0) / NULLIF({total_clicks}, 0)"
+        type: number
+
+      - name: average_link_cvr
+        title: Avg. Link CVR
+        sql: "({total_conversions} * 1.0) / NULLIF({total_link_clicks}, 0)"
+        type: number
+
+      - name: average_roas
+        title: Avg. ROAS
+        sql: "({total_conversions_value} * 1.0) / NULLIF({total_spend}, 0)"
+        type: number
+
+      - name: average_order_value
+        title: Avg. Order Value (AOV)
+        sql: "({total_conversions_value} * 1.0) / NULLIF({total_conversions}, 0)"
+        type: number
+
+      - name: average_ctr
+        title: Avg. Total CTR
+        sql: "({total_clicks} * 1.0) / NULLIF({total_impressions}, 0)"
+        type: number
+
+      - name: average_cpc
+        title: Avg. Total CPC
+        sql: "({total_spend} * 1.0) / NULLIF({total_clicks}, 0)"
+        type: number
+
+      - name: cost_per_link_click
+        title: Avg. Link CPC
+        sql: "({total_spend} * 1.0) / NULLIF({total_link_clicks}, 0)"
+        type: number
+
+      - name: average_link_ctr
+        title: Avg. Link CTR
+        sql: "({total_link_clicks} * 1.0) / NULLIF({total_impressions}, 0)"
+        type: number
+
+      - name: average_cpm
+        title: Avg. CPM
+        sql: "((1000 * {total_spend}) * 1.0) / NULLIF({total_impressions}, 0)"
+        type: number
+      # ---------------------------------
+
+    # pre_aggregations:
+    # - name: facebook_ads__account_report_day
+    # measures:
+    # - CUBE.total_clicks
+    # - CUBE.total_impressions
+    # - CUBE.total_spend
+    # - CUBE.total_conversions
+    # - CUBE.total_conversions_value
+    # dimensions:
+    # - CUBE.report_id
+    # - CUBE.account_id
+    # - CUBE.account_name
+    # - CUBE.account_status
+    # - CUBE.business_country_code
+    # - CUBE.currency
+    # - CUBE.timezone_name
+    # time_dimension: CUBE.date
+    # granularity: day
+    # indexes:
+    # - name: report_id_date_index
+    # columns:
+    # - CUBE.report_id
+    # refresh_key:
+    # every: 5 minute

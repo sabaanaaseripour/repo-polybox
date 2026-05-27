@@ -1,0 +1,195 @@
+cubes:
+  - name: facebook_ads__country_report
+    sql_table: reporting.facebook_ads__country_report
+    joins:
+      - name: client_accounts
+        relationship: many_to_one
+        sql: "{CUBE}.platform_id = {client_accounts.platform_id}"
+
+    refresh_key:
+      every: 5 minute # Adjust based on your exact data update frequency
+
+    dimensions:
+      # ------ Metadata ------
+      - name: report_id
+        sql: report_id
+        type: string
+      - name: organisation_slug
+        sql: organisation_slug
+        type: string
+
+      - name: service
+        sql: service
+        type: string
+
+      - name: source
+        sql: source
+        type: string
+
+      - name: connection_id
+        sql: connection_id
+        type: string
+
+      # ----------------------
+
+      - name: report_pk
+        sql: report_pk
+        type: string
+        primary_key: true
+        public: false
+
+      # ------ Primary Keys ------
+
+      - name: country_id
+        sql: country_id
+        type: string
+
+      - name: account_id
+        sql: account_id
+        type: string
+
+      - name: date
+        sql: date
+        type: time
+
+      # --------------------------
+
+      # ------ Base Dimensions ------
+      - name: country
+        sql: country
+        type: string
+
+      - name: account_name
+        sql: account_name
+        type: string
+
+      - name: account_business_country_code
+        sql: account_business_country_code
+        type: string
+
+      - name: account_timezone
+        sql: account_timezone
+        type: string
+
+      - name: account_timezone_offset_hours_utc
+        sql: account_timezone_offset_hours_utc
+        type: string
+
+      - name: account_currency
+        sql: account_currency
+        type: string
+      # -----------------------------
+
+      - name: platform_id
+        sql: platform_id
+        type: string
+
+    measures:
+      # ------ Base Measures ------
+      - name: average_minimum_daily_budget
+        title: Avg. Min. Daily Budget
+        sql: account_min_daily_budget
+        type: avg
+
+      - name: total_impressions
+        sql: impressions
+        type: sum
+
+      - name: total_clicks
+        title: Total Clicks
+        sql: clicks
+        type: sum
+
+      - name: total_link_clicks
+        title: Link Clicks
+        sql: link_clicks
+        type: sum
+
+      - name: total_spend
+        sql: spend
+        type: sum
+
+      - name: total_reach
+        sql: reach
+        type: sum
+
+      - name: average_daily_frequency
+        title: Avg. Daily Frequency
+        sql: frequency
+        type: avg
+
+      - name: total_conversions
+        sql: conversions
+        type: sum
+      # ---------------------------
+
+      # ------ Calculated Measures ------
+      - name: average_ctr
+        title: Avg. Total CTR
+        sql: "({total_clicks} * 1.0) / NULLIF({total_impressions}, 0)"
+        type: number
+
+      - name: average_cpc
+        title: Avg. Total CPC
+        sql: "({total_spend} * 1.0) / NULLIF({total_clicks}, 0)"
+        type: number
+
+      - name: cost_per_link_click
+        title: Avg. Link CPC
+        sql: "({total_spend} * 1.0) / NULLIF({total_link_clicks}, 0)"
+        type: number
+
+      - name: average_link_ctr
+        title: Avg. Link CTR
+        sql: "({total_link_clicks} * 1.0) / NULLIF({total_impressions}, 0)"
+        type: number
+
+      - name: average_cpa
+        title: Avg. CPA
+        sql: "({total_spend} * 1.0) / NULLIF({total_conversions}, 0)"
+        type: number
+
+      - name: average_cvr
+        title: Avg. Total CVR
+        sql: "({total_conversions} * 1.0) / NULLIF({total_clicks}, 0)"
+        type: number
+
+      - name: average_link_cvr
+        title: Avg. Link CVR
+        sql: "({total_conversions} * 1.0) / NULLIF({total_link_clicks}, 0)"
+        type: number
+
+      - name: average_cpm
+        title: Avg. CPM
+        sql: "((1000 * {total_spend}) * 1.0) / NULLIF({total_impressions}, 0)"
+        type: number
+      # ---------------------------------
+
+    # pre_aggregations:
+    # - name: facebook_ads__country_report_day
+    # measures:
+    # - CUBE.total_impressions
+    # - CUBE.total_clicks
+    # - CUBE.total_spend
+    # - CUBE.total_reach
+    # - CUBE.total_conversions
+    # - CUBE.average_minimum_daily_budget
+    # - CUBE.average_daily_frequency
+    # dimensions:
+    # - CUBE.report_id
+    # - CUBE.country_id
+    # - CUBE.country
+    # - CUBE.account_id
+    # - CUBE.account_name
+    # - CUBE.account_business_country_code
+    # - CUBE.account_timezone
+    # - CUBE.account_timezone_offset_hours_utc
+    # - CUBE.account_currency
+    # time_dimension: CUBE.date
+    # granularity: day
+    # indexes:
+    # - name: report_id_date_index
+    # columns:
+    # - CUBE.report_id
+    # refresh_key:
+    # every: 5 minute

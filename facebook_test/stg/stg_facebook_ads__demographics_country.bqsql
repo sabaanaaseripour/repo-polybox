@@ -1,0 +1,49 @@
+-- stg_facebook_ads__demographics_country
+DECLARE stg_facebook_ads__demographics_country_base_sql STRING;
+DECLARE stg_facebook_ads__demographics_country_sql STRING;
+
+CALL `postgres.build_preaggregation_sql`(
+  'demographics_country_custom_version',
+  'facebook_ads',
+  '',
+  [
+    STRUCT('_fivetran_id' AS column_name, 'STRING' AS data_type),
+    STRUCT('country' AS column_name, 'STRING' AS data_type),
+    STRUCT('date' AS column_name, 'DATE' AS data_type),
+    STRUCT('account_id' AS column_name, 'INT64' AS data_type),
+    STRUCT('impressions' AS column_name, 'INT64' AS data_type),
+    STRUCT('clicks' AS column_name, 'INT64' AS data_type),
+    STRUCT('inline_link_clicks' AS column_name, 'INT64' AS data_type),
+    STRUCT('spend' AS column_name, 'FLOAT64' AS data_type),
+    STRUCT('reach' AS column_name, 'INT64' AS data_type),
+    STRUCT('frequency' AS column_name, 'FLOAT64' AS data_type)
+  ],
+  stg_facebook_ads__demographics_country_base_sql
+);
+
+SET stg_facebook_ads__demographics_country_sql = FORMAT("""
+  WITH base AS (%s),
+  fields AS (
+    SELECT
+      CAST(_fivetran_id AS STRING) AS country_id,
+      CAST(country AS STRING) AS country,
+      CAST(date AS TIMESTAMP) AS date,
+      CAST(account_id AS BIGINT) AS account_id,
+      impressions,
+      COALESCE(clicks, 0) AS clicks,
+      COALESCE(inline_link_clicks, 0) AS link_clicks,
+      spend,
+      reach,
+      frequency,
+      -- Metadata fields
+      source,
+      organisation_slug,
+      report_id,
+      service,
+      connection_id
+    FROM base
+  )
+  SELECT * FROM fields
+""", stg_facebook_ads__demographics_country_base_sql);
+
+EXECUTE IMMEDIATE stg_facebook_ads__demographics_country_sql;
